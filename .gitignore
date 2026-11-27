@@ -1,0 +1,10 @@
+.claude/settings.local.json
+.playwright-mcp/
+__pycache__/
+*.pyc
+node_modules/
+_site/
+.env*
+.DS_Store
+Thumbs.db
+*.log
