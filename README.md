@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="readme-cover.svg" width="100%" alt="Original botanical cover with calm green leaves and daily measurement symbols" />
+  <img src="readme-cover.svg" width="100%" alt="NutriFlow — A plate of radial leaves and a golden yolk beside a four-point daily log." />
 </p>
 
 <h1 align="center">🌿 NutriFlow</h1>
