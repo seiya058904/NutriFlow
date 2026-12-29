@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="classic">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -70,6 +70,35 @@
       --numeric: ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
     }
 
+    html.classic {
+      --page: #f2f2f7;
+      --subtle: #f2f2f7;
+      --text: #1c1c1e;
+      --muted: #606069;
+      --faint: #707078;
+      --line: #e5e5ea;
+      --active: #e5f1ff;
+      --green: #0066d6;
+      --action: #0066d6;
+      --chart-intake: #007aff;
+      --chart-water: #00849e;
+      --shadow: 0 2px 10px #17173608;
+    }
+    html.classic[data-theme] {
+      --page: #000;
+      --surface: #1c1c1e;
+      --subtle: #2c2c2e;
+      --text: #fff;
+      --muted: #babac2;
+      --faint: #aaaab2;
+      --line: #38383a;
+      --active: #102e50;
+      --green: #65b2ff;
+      --action: #0066d6;
+      --button-text: #fff;
+      --chart-intake: #409cff;
+      --chart-water: #52d5ed;
+    }
     [data-theme="dark"] {
       color-scheme: dark;
       --page: #0d1616;
@@ -164,6 +193,17 @@
     }
     .top-row { min-height: 76px; justify-content: space-between; gap: 16px; }
     .app { display: grid; grid-auto-flow: row dense; grid-template-columns: minmax(0, 1.8fr) minmax(350px, 1fr); gap: var(--gap); padding: 30px 0 0; }
+    .classic .app { --corner: 18px; gap: 16px; padding-top: 16px; }
+    @media (min-width: 935px) {
+      .classic .app { grid-template-columns: minmax(342px, 32%) minmax(0, 1fr); }
+      .classic .overview, .classic #trendSection, .classic #statsSection { grid-column: 2; }
+      .classic #entrySection { grid-column: 1; grid-row: span 2; }
+      .classic #recordForm .fields { display: flex; flex-direction: column; flex: 1; }
+      .classic #recordForm .fields label { flex: 1; }
+      .classic .quick-fill { padding-block: 14px 22px; }
+      .classic #calendarSection { grid-column: 1; }
+      .classic #recordsSection { grid-column: 1 / -1; }
+    }
     .wide { grid-column: 1 / -1; }
     .app > * { min-width: 0; }
     .page-title { gap: 16px; }
@@ -182,6 +222,12 @@
     footer .icon { width: 16px; height: 16px; }
 
     /* 4 · Components */
+    .classic .brand .icon { display: none; }
+    .classic .brand::before {
+      content: "N"; display: grid; place-items: center; width: 1.5em; height: 1.5em;
+      border-radius: .42em; background: var(--action); color: var(--button-text); font-size: .85em;
+    }
+    .classic .brand { font-size: 21px; letter-spacing: -.035em; }
     .brand { font: 740 26px/1 var(--numeric); letter-spacing: -.055em; gap: 8px; }
     .brand .icon { width: 37px; height: 37px; }
     .top-nav { gap: 7px; }
@@ -233,6 +279,33 @@
     #weekDays .logged[aria-pressed="true"]::after { background: currentColor; }
     #prevWeek, #prevMonthBtn { transform: rotate(180deg); }
     .landscape { position: relative; display: grid; align-items: center; flex: 1; min-height: 318px; border-radius: var(--corner); overflow: hidden; background: var(--canopy); color: var(--cream); }
+    .classic .landscape {
+      --soft-white: var(--muted);
+      --glass: var(--surface);
+      --lime: var(--green);
+      --track: var(--line);
+      --light-protein: var(--chart-protein);
+      --light-water: var(--chart-water);
+      --light-weight: var(--chart-weight);
+      min-height: 0; background: var(--surface); color: var(--text); box-shadow: var(--shadow);
+    }
+    .classic :is(.garden, .orb, .dial, .fruit) { display: none; }
+    .classic .today-summary { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; padding: 14px; }
+    .classic .readings { display: contents; }
+    .classic :is(.energy, .reading) {
+      display: flex; flex-direction: column; align-items: start; justify-content: space-between;
+      min-width: 0; min-height: 115px; padding: 12px; gap: 6px; border-radius: 12px;
+      background: var(--subtle); aspect-ratio: auto; max-width: none; overflow-wrap: anywhere;
+    }
+    .classic .energy-value { max-width: 100%; align-items: start; text-align: left; }
+    .classic .energy-value b, .classic .reading b { font-size: 23px; }
+    .classic .energy-value small { font-size: 12px; }
+    .classic .energy-goal { position: static; padding: 4px 7px; font-size: 12px; color: var(--green); }
+    .classic .first-entry { color: var(--green); font-size: 16px; }
+    .classic .badge { width: 22px; height: 22px; background: transparent; }
+    .classic .reading-main { width: 100%; flex: none; }
+    .classic .reading-top { flex-direction: column; font-size: 14px; }
+    .classic .reading-top > span { max-width: 100%; }
     .garden { width: 100%; height: 100%; position: absolute; inset: 0; }
     .orb { position: absolute; width: 6.3%; right: 3.7%; top: 17%; border-radius: 50%; box-shadow: 0 0 0 16px var(--halo), 0 0 0 36px var(--halo); }
     .today-summary { display: grid; position: relative; align-items: center; grid-template-columns: 45% 45%; padding: 26px 12% 26px 6%; column-gap: 10%; }
@@ -429,6 +502,9 @@
     }
 
     /* 6 · Responsive */
+    @media (max-width: 1070px) {
+      .privacy { display: none; }
+    }
     @media (max-width: 1140px) {
       .shell { width: calc(100% - 44px); }
       .app { --inset: 21px; --gap: 16px; grid-template-columns: minmax(0, 1.7fr) minmax(342px, 1fr); }
@@ -599,7 +675,21 @@
       #tabBar .icon { width: 23px; height: 23px; }
       #tabBar [aria-current="true"] .icon { stroke-width: 2.35; }
     }
+    @media (max-width: 740px) {
+      .classic .today-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .classic :is(.reading, .energy) { min-height: 94px; justify-content: center; }
+      .classic .reading { flex-direction: row; align-items: center; }
+      .classic .reading-main { flex: 1; }
+      .top-row { gap: 5px; }
+      .top-nav button { padding-inline: 6px; }
+      .tools { gap: 5px; }
+      .tools .segmented button { min-width: 42px; padding: 0 5px; }
+    }
     @media (max-width: 370px) {
+      .brand, .classic .brand { font-size: 18px; }
+      .brand .icon { width: 24px; }
+      .classic .today-summary { padding: 9px; gap: 7px; }
+      .classic .badge { display: none; }
       .shell { width: calc(100% - 20px); }
       .app { --inset: 14px; }
       h1 { font-size: 21px; }
@@ -660,6 +750,10 @@
       </nav>
       <div class="tools">
         <span class="privacy"><svg class="icon i-lock" aria-hidden="true" viewBox="0 0 24 24"><use href="#lock"/></svg> 仅存本机</span>
+        <div class="segmented" role="group" aria-label="界面风格">
+          <button data-style="classic" aria-pressed="true">经典</button>
+          <button data-style="forest" aria-pressed="false">森系</button>
+        </div>
         <button class="icon-btn" id="themeToggle" aria-label="切换深色模式"><svg class="icon i-moon" aria-hidden="true" viewBox="0 0 24 24"><use href="#moon"/></svg> <svg class="icon i-sun" aria-hidden="true" viewBox="0 0 24 24"><use href="#sun"/></svg></button>
         <button id="petButton" class="icon-btn" aria-label="听小狐说一句话" title="听小狐说一句话">
           <svg class="fox" viewBox="0 0 40 40" aria-hidden="true">
@@ -3186,6 +3280,24 @@
     });
 
     // Dark mode toggle
+    const STYLE_KEY = "dailyDietStyleV1";
+    const styleButtons = document.querySelectorAll("[data-style]");
+
+    function applyStyle(style) {
+      document.documentElement.classList.toggle("classic", style === "classic");
+      styleButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.style === style)));
+    }
+
+    styleButtons.forEach(button => button.addEventListener("click", () => {
+      requestExclusiveLock(DATA_WRITE_LOCK, () => {
+        if (!ensureNoStaleRestoreJournal()) return renderStorageStatus();
+        const style = button.dataset.style;
+        applyStyle(style);
+        applyTheme(document.documentElement.getAttribute("data-theme") || "light");
+        if (storageSet(STYLE_KEY, style) !== true) showToast("风格已切换，但无法保存偏好。", "error");
+      });
+    }));
+
     const themeToggle = document.querySelector("#themeToggle");
     const THEME_KEY = "dailyDietThemeV1";
 
@@ -3272,6 +3384,7 @@
       }, 120);
     });
 
+    applyStyle(storageGet(STYLE_KEY) === "forest" ? "forest" : "classic");
     initTheme();
 
     loadTargets();

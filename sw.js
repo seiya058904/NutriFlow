@@ -1,6 +1,6 @@
 // Cache Storage is shared by every app on this origin. Include this SW scope.
 const CACHE_PREFIX = `nutriflow:${self.registration.scope}:v`;
-const CACHE_NAME = `${CACHE_PREFIX}2`;
+const CACHE_NAME = `${CACHE_PREFIX}3`;
 const ASSETS = ["./index.html", "./manifest.json"];
 
 self.addEventListener("install", (e) => {

@@ -72,6 +72,28 @@ def exercise(page):
     q = page.locator
     expect(q('#dateInput')).to_have_value(TODAY)
     assert not records(page)
+    classic, forest = q('[data-style=classic]'), q('[data-style=forest]')
+    expect(classic).to_have_attribute('aria-pressed', 'true')
+    expect(q('.garden')).to_be_hidden()
+    page.evaluate('''() => {
+        const write = Storage.prototype.setItem
+        Storage.prototype.setItem = function (key, value) {
+            if (key === "dailyDietStyleV1") throw new DOMException("blocked", "SecurityError")
+            return write.call(this, key, value)
+        }
+    }''')
+    forest.click()
+    expect(q('#toastContainer')).to_contain_text('无法保存偏好')
+    page.reload()
+    expect(classic).to_have_attribute('aria-pressed', 'true')
+    q('#intakeInput').fill('123')
+    forest.click()
+    expect(q('.garden')).to_be_visible()
+    expect(q('#intakeInput')).to_have_value('123')
+    page.reload()
+    expect(forest).to_have_attribute('aria-pressed', 'true')
+    classic.click()
+    expect(classic).to_have_attribute('aria-pressed', 'true')
     expect(q('#records [data-edit]')).to_have_count(0)
     q('#themeToggle').click()
     expect(q('html')).to_have_attribute('data-theme', 'dark')

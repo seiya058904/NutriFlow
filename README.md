@@ -107,7 +107,7 @@ Record what matters to you, then return to see how the days fit together.
 
 - **📅 Calendar & streaks** — Review when you recorded information and keep your history easy to navigate.
 - **📈 Trends at different scales** — Explore daily and weekly values over 7 days, 30 days or your full history. Touch the plot, hover, or focus it and use the arrow keys to inspect values. Weekly averages include only days with measurements.
-- **🌗 Light & dark** — Choose the visual theme that suits your workspace.
+- **🌗 Light & dark** — Use either mode with Classic (经典, the default) or Forest (森系). The style switch in the header remembers your choice locally. Backups include light or dark mode and leave the layout preference on the device.
 - **📱 Made for phones too** — A bottom tab bar, large touch targets, and charts that stay readable on narrow screens.
 - **📥 Flexible imports** — Preview pasted text and tables. Import CSV, TSV and JSON files directly, with a confirmation before replacing existing dates.
 - **🛡️ Reliable feedback** — Failed saves are surfaced instead of presenting an unsaved change as successful.
