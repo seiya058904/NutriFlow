@@ -1,5 +1,6 @@
 """Real same-origin Chromium pages; synthetic local data only, no production calls."""
 from functools import partial
+import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -31,7 +32,7 @@ def save(page, date):
     page.wait_for_function('(date) => { try { return JSON.parse(localStorage.getItem("dailyDietRecordsV1")).some(r => r.date === date); } catch { return false; } }', arg=date)
 
 with sync_playwright() as p:
-    browser = p.chromium.launch()
+    browser = p.chromium.launch(executable_path=os.getenv('NUTRIFLOW_CHROMIUM'))
     for entry in ['NutriFlow.html', 'index.html']:
         for width, height in [(1280, 900), (390, 844)]:
             context = browser.new_context(viewport={'width': width, 'height': height}, service_workers='block')
@@ -140,8 +141,8 @@ with sync_playwright() as p:
             assert a.evaluate("localStorage.getItem('dailyDietRecordsV1CorruptBackupV1')") == 'broken json'
             assert a.title() and a.locator('#recordForm').is_visible()
             assert not errors, errors
-            evidence = Path('/tmp/nutriflow-browser')
-            evidence.mkdir(exist_ok=True)
+            evidence = Path(os.getenv('NUTRIFLOW_EVIDENCE', '/tmp/nutriflow-browser'))
+            evidence.mkdir(parents=True, exist_ok=True)
             a.screenshot(path=str(evidence / f'{entry}-{width}.png'), full_page=True)
             print(f'PASS {entry} {width}x{height}: exported CSV/file import/reload + TSV empty columns + two-page canonical recovery; no page errors', flush=True)
             context.close()

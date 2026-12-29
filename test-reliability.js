@@ -76,7 +76,25 @@ function app(file, clock, storage = {}, contextExtras = {}) {
   const importEnd = script.indexOf('document.querySelector("#exportBtn")', importStart);
   vm.runInContext(script.slice(importStart, importEnd), context);
   vm.runInContext('render = () => {}; globalThis.test.renderImportPreview = renderImportPreview; globalThis.test.clearImportPreview = clearImportPreview;', context);
-  return { api: context.test, storage, context, values, windowEvents };
+  // Exercise the actual file handler. Only the file bytes and the user's
+  // response to the confirmation dialog are supplied by this harness.
+  function importJson(data, approve = () => true) {
+    const start = script.indexOf('document.querySelector("#fileImportInput").addEventListener("change"');
+    const end = script.indexOf('const goalDialog =', start);
+    assert.ok(start >= 0 && end > start, "expected the file import handler");
+    let completion;
+    context.ask = approve;
+    context.FileReader = class {
+      readAsText(file) { completion = this.onload({ target: { result: file.text } }); }
+    };
+    vm.runInContext(script.slice(start, end), context);
+    const input = values.get("#fileImportInput");
+    input.files = [{ name: "example.json", text: JSON.stringify(data) }];
+    input.listeners.change({ target: input });
+    assert.ok(completion, "file reader did not dispatch the import");
+    return completion;
+  }
+  return { api: context.test, storage, context, values, windowEvents, importJson, setCounts };
 }
 
 (async () => {
@@ -212,6 +230,28 @@ for (const file of ["NutriFlow.html", "index.html"]) {
       }
     }
   });
+  // A preview is bound to the days it showed, even if another page changes
+  // a day before confirmation or while the write is queued behind a lock.
+  for (const notify of [true, false]) {
+    const batch = [row("2026-09-01"), row("2026-09-02")];
+    const shared = { dailyDietRecordsV1: JSON.stringify(notify ? [] : [row("2026-09-02", 500)]) };
+    const pending = app(file, clock, shared, makeLockContext());
+    pending.api.loadRecords();
+    pending.api.renderImportPreview(batch);
+    const click = pending.values.get("#confirmImportBtn").listeners.click;
+    const queued = notify ? null : click();
+    const changed = JSON.stringify([{ ...row("2026-09-02", 900), water: 1500 }]);
+    shared.dailyDietRecordsV1 = changed;
+    if (notify) pending.windowEvents.storage({ key: "dailyDietRecordsV1" });
+    await (queued || click());
+    assert.equal(shared.dailyDietRecordsV1, changed, `${file}: stale preview rejects the whole batch`);
+    assert.equal(pending.values.get("#importPreview").innerHTML, "");
+    assert.ok(pending.values.get("#importMessage").className.includes("error"));
+    pending.api.renderImportPreview(batch);
+    await click();
+    assert.deepEqual(JSON.parse(shared.dailyDietRecordsV1), batch, `${file}: fresh preview permits intentional replacement`);
+  }
+
   const lockStorage = {};
   const lockedA = app(file, clock, lockStorage, makeLockContext());
   const lockedB = app(file, clock, lockStorage, makeLockContext());
@@ -365,6 +405,22 @@ for (const file of ["NutriFlow.html", "index.html"]) {
 
 
 
+  // Structured columns must not shorten longer values or reinterpret a
+  // different year's date as a month/day in the current year.
+  for (const separator of [",", "\t"]) {
+    for (const structured of [false, true]) {
+      const parse = cell => instance.api.parseImportRows([cell, "100"].join(separator), structured);
+      for (const bad of ["04/11/2025", "12026-04-11", "2026-04-111", "2026-04-11 24:00"]) {
+        const rejected = parse(bad);
+        assert.ok(rejected.errors.length, `${file}: reject ambiguous date cell ${bad}`);
+        assert.equal(rejected.records.length, 0);
+      }
+      for (const good of ["04/11", "2026年4月11日", "2026-04-11 12:30", "2026-04-11T23:59:59"]) {
+        assert.deepEqual(parse(good).records, [row("2026-04-11")], `${file}: valid date cell ${good}`);
+      }
+    }
+  }
+
   const progressInstance = app(file, clock, {});
   progressInstance.api.setDailyTargets({ intake: "", protein: "", height: "", water: 1500 });
   progressInstance.context.document.querySelector("#waterInput").value = "750";
@@ -407,6 +463,44 @@ for (const file of ["NutriFlow.html", "index.html"]) {
   assert.equal(archive.length, 1, `${file}: archives second corruption`);
   assert.equal(archive[0].raw, secondCorrupt, `${file}: archived raw content is exact`);
 
+  // A storage event can arrive after the next lock acquisition. Never overwrite
+  // newly damaged data, or lose an older unarchived value when a page reloads it.
+  for (const viaEvent of [false, true]) {
+    const shared = { dailyDietRecordsV1: "" };
+    const pending = app(file, clock, shared, makeLockContext());
+    pending.api.loadRecords();
+    shared.dailyDietRecordsV1 = raw;
+    const save = () => pending.api.applyRecordMutationAndSave(() =>
+      pending.api.recordsByDate.set("2026-09-01", row("2026-09-01")));
+    if (viaEvent) {
+      pending.windowEvents.storage({ key: "dailyDietRecordsV1" });
+    } else {
+      assert.equal(await save(), false, `${file}: lock rejects an unseen damaged value`);
+      assert.deepEqual(shared, { dailyDietRecordsV1: raw });
+    }
+    shared.__throwSet = "dailyDietRecordsV1CorruptBackupV2";
+    assert.equal(await save(), false, `${file}: failed second archive blocks the save`);
+    assert.equal(shared.dailyDietRecordsV1, raw);
+    assert.equal(shared.dailyDietRecordsV1CorruptBackupV1, "", `${file}: preserves empty raw data`);
+    assert.ok(!pending.api.recordsByDate.has("2026-09-01"));
+    shared.__throwSet = "dailyDietRecordsV1";
+    assert.equal(await save(), false, `${file}: record failure after archival rolls back`);
+    assert.equal(shared.dailyDietRecordsV1, raw);
+    delete shared.__throwSet;
+    assert.equal(await save(), true);
+    assert.deepEqual(JSON.parse(shared.dailyDietRecordsV1CorruptBackupV2).map(entry => entry.raw), [raw]);
+    assert.deepEqual(JSON.parse(shared.dailyDietRecordsV1).map(entry => entry.date), ["2026-07-20", "2026-09-01"]);
+  }
+
+  for (const archiveRaw of ["", "{", "{}"]) {
+    const storage = { dailyDietRecordsV1: raw, dailyDietRecordsV1CorruptBackupV1: "first", dailyDietRecordsV1CorruptBackupV2: archiveRaw };
+    const pending = app(file, clock, storage);
+    pending.api.loadRecords();
+    const before = { ...storage };
+    assert.equal(pending.api.saveRecords(), false, `${file}: damaged archive blocks overwriting original records`);
+    assert.deepEqual(storage, before);
+  }
+
   const backup = {
     schemaVersion: 1,
     records: [{ date: "2026-08-01", intake: 2200, weight: 70, protein: 120, water: 2000 }],
@@ -426,6 +520,41 @@ for (const file of ["NutriFlow.html", "index.html"]) {
     inst.context.applyTheme("light");
     return inst;
   }
+  const mixedDuplicates = [row("2026-07-20"), row("2026-07-20", -1), row("2026-07-21")];
+  for (const data of [mixedDuplicates, { ...backup, records: mixedDuplicates }]) {
+    const pending = makeBackupInstance();
+    const before = { ...pending.storage };
+    await pending.importJson(data, () => assert.fail("duplicate dates must be rejected before confirmation"));
+    assert.deepEqual(pending.storage, before, `${file}: invalid duplicate cannot bypass JSON batch rejection`);
+  }
+  for (const [key, value] of Object.entries({
+    dailyDietRecordsV1: JSON.stringify([row("2026-07-20"), row("2026-07-21")]),
+    dailyDietTargetsV1: JSON.stringify({ intake: 1900 }),
+    dailyDietThemeV1: "dark"
+  })) {
+    const pending = makeBackupInstance();
+    const expected = { ...pending.storage, [key]: value };
+    await pending.importJson(backup, () => {
+      pending.storage[key] = value;
+      return true;
+    });
+    assert.deepEqual(pending.storage, expected, `${file}: restore preserves changes to ${key} during confirmation`);
+    assert.equal(pending.setCounts.size, 0, `${file}: conflict is checked before writing the recovery journal`);
+    await pending.importJson(backup);
+    assert.deepEqual(JSON.parse(pending.storage.dailyDietRecordsV1), backup.records);
+    assert.deepEqual(JSON.parse(pending.storage.dailyDietTargetsV1), backup.targets);
+    assert.equal(pending.storage.dailyDietThemeV1, backup.preferences.theme);
+    assert.equal(pending.storage.dailyDietRestoreJournalV1, undefined);
+  }
+
+  for (const damage of ["", "{", "{}", duplicate, raw]) {
+    const pending = makeBackupInstance();
+    pending.storage.dailyDietRecordsV1 = damage;
+    const before = { ...pending.storage };
+    assert.equal(pending.api.restoreFullBackup(backup), false, `${file}: restore rejects unseen damage`);
+    assert.deepEqual(pending.storage, before, `${file}: restore leaves all keys untouched`);
+  }
+
   function assertRestoreRolledBack(inst, label) {
     assert.equal(inst.api.restoreFullBackup(backup), false, `${file}: ${label} returns false`);
     assert.deepEqual(JSON.parse(inst.storage.dailyDietRecordsV1), JSON.parse(originalRecordsJson), `${file}: ${label} restores persisted records`);
@@ -580,6 +709,17 @@ for (const file of ["NutriFlow.html", "index.html"]) {
   assert.equal(malformedJournal.api.getRestoreRecoveryPending(), true, `${file}: malformed journal marks pending`);
   assert.equal(malformedJournal.api.saveRecords(), false, `${file}: malformed journal blocks saves`);
   assert.ok(malformedJournal.storage.dailyDietRestoreJournalV1, `${file}: malformed journal is preserved`);
+
+  const emptyJournal = makeBackupInstance();
+  emptyJournal.storage.dailyDietRestoreJournalV1 = "";
+  const frozen = { ...emptyJournal.storage };
+  assert.equal(emptyJournal.api.recoverRestoreJournal(), false, `${file}: empty journal is damaged, not absent`);
+  assert.equal(emptyJournal.api.getRestoreRecoveryPending(), true);
+  assert.equal(emptyJournal.api.applyRecordMutationAndSave(() => emptyJournal.api.recordsByDate.clear()), false);
+  assert.equal(emptyJournal.api.restoreFullBackup(backup), false);
+  assert.equal(emptyJournal.api.writeTargets({ intake: 1 }), false);
+  assert.equal(emptyJournal.api.persistThemeToggle(), false);
+  assert.deepEqual(emptyJournal.storage, frozen, `${file}: empty journal blocks all writes`);
 
   let badSchemaJournal = makePendingJournalInstance(false);
   badSchemaJournal.storage.dailyDietRestoreJournalV1 = JSON.stringify({ schemaVersion: 999, records: "x", targets: "y", theme: "z" });

@@ -1,7 +1,7 @@
 // Cache Storage is shared by every app on this origin. Include this SW scope.
 const CACHE_PREFIX = `nutriflow:${self.registration.scope}:v`;
-const CACHE_NAME = `${CACHE_PREFIX}1`;
-const ASSETS = ["./index.html"];
+const CACHE_NAME = `${CACHE_PREFIX}2`;
+const ASSETS = ["./index.html", "./manifest.json"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(
@@ -20,7 +20,13 @@ self.addEventListener("activate", (e) => {
 });
 
 self.addEventListener("fetch", (e) => {
+  if (e.request.method !== "GET") return;
+  const url = new URL(e.request.url);
+  const scope = self.registration.scope;
+  const asset = url.origin + url.pathname;
+  const offline = asset === scope ? scope + "index.html" : asset;
+  if (!ASSETS.some(name => new URL(name, scope).href === offline)) return;
   e.respondWith(
-    fetch(e.request).catch(() => caches.open(CACHE_NAME).then((cache) => cache.match(e.request)))
+    fetch(e.request).catch(() => caches.open(CACHE_NAME).then(cache => cache.match(offline)))
   );
 });

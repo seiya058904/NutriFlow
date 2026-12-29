@@ -28,7 +28,9 @@ jobs:
           node-version: 20
 
       - name: Regression tests
-        run: node test-reliability.js
+        run: |
+          node test-reliability.js
+          node test-service-worker.js
 
       - name: Two-entry parity check
         run: node test-parity.js
@@ -58,7 +60,9 @@ jobs:
             sleep 5
           done
       - name: Exercise both entries and same-origin pages
-        run: python tests/browser-regressions.py
+        run: |
+          python tests/browser-regressions.py
+          python tests/experience.py
       - name: Preserve browser evidence
         uses: actions/upload-artifact@v4
         with:

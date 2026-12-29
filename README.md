@@ -2,7 +2,7 @@
   <img src="readme-cover.svg" width="100%" alt="NutriFlow — A plate of radial leaves and a golden yolk beside a four-point daily log." />
 </p>
 
-<h1 align="center">🌿 NutriFlow</h1>
+<h1 align="center">NutriFlow 2.0</h1>
 
 <p align="center">
   <strong>Small daily entries. A clearer view of your progress.</strong>
@@ -32,7 +32,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/desktop-light.jpg" width="100%" alt="NutriFlow on desktop in light mode: grouped entry form with target progress, today's intake, protein, water and weight cards, and a 30-day intake trend chart" />
+  <img src="docs/screenshots/desktop-light.jpg" width="100%" alt="A week picker and daily energy dial beside the editor, followed by a 30-day intake chart and weekly statistics" />
 </p>
 
 ---
@@ -44,15 +44,15 @@
 <a id="a-look-inside"></a>
 ## 📸 A Look Inside
 
-An iOS-inspired interface: grouped entry form, at-a-glance daily cards, and a trend chart with your 7-day average and personal target (shown above).
+Choose a day in the week strip to review its saved measurements. The dial shows energy intake against your personal goal. Select any of the four measurements to edit it. Unsaved changes follow their date while the page stays open.
 
-On phones, a frosted bottom tab bar jumps between sections, and the dark mode follows the iOS graphite palette.
+On phones, the bottom bar takes you to the overview, editor, trends, calendar and backup tools. Explore a month without opening the keyboard, then choose **Edit** on the day you want to change.
 
 <table>
   <tr>
     <td width="50%" align="center">
-      <img src="docs/screenshots/mobile-light.jpg" width="300" alt="NutriFlow on a phone in light mode: today's overview cards and the intake trend, with the bottom tab bar" /><br>
-      <sub>Overview &amp; trends</sub>
+      <img src="docs/screenshots/mobile-light.jpg" width="300" alt="Today's nutrition, water and weight above a two-column phone editor and bottom navigation" /><br>
+      <sub>Daily overview &amp; editor</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/mobile-dark.jpg" width="300" alt="NutriFlow on a phone in dark mode: monthly calendar with colored target markers and the selected day's review" /><br>
@@ -65,7 +65,7 @@ On phones, a frosted bottom tab bar jumps between sections, and the dark mode fo
 <summary><strong>🌙 Dark mode on desktop</strong></summary>
 <br>
 <p align="center">
-  <img src="docs/screenshots/desktop-dark.jpg" width="100%" alt="NutriFlow on desktop in dark mode: calendar, the selected day's values, and grouped statistics for the latest day, the last 7 days and long-term trends" />
+  <img src="docs/screenshots/desktop-dark.jpg" width="100%" alt="NutriFlow in dark mode with a moonlit landscape, daily progress, trend chart and weekly summaries" />
 </p>
 </details>
 
@@ -106,10 +106,10 @@ Record what matters to you, then return to see how the days fit together.
 ### ✨ More Than a Daily Number
 
 - **📅 Calendar & streaks** — Review when you recorded information and keep your history easy to navigate.
-- **📈 Trends at different scales** — Switch between 7-day, 30-day, and full-history views.
+- **📈 Trends at different scales** — Explore daily and weekly values over 7 days, 30 days or your full history. Touch the plot, hover, or focus it and use the arrow keys to inspect values. Weekly averages include only days with measurements.
 - **🌗 Light & dark** — Choose the visual theme that suits your workspace.
 - **📱 Made for phones too** — A bottom tab bar, large touch targets, and charts that stay readable on narrow screens.
-- **📥 Flexible imports** — Bring in existing records from supported text, CSV, or JSON formats, with a preview before applying changes.
+- **📥 Flexible imports** — Preview pasted text and tables. Import CSV, TSV and JSON files directly, with a confirmation before replacing existing dates.
 - **🛡️ Reliable feedback** — Failed saves are surfaced instead of presenting an unsaved change as successful.
 
 <a id="choose-your-entry"></a>
@@ -159,7 +159,7 @@ NutriFlow stores your records and preferences in the **current browser's `localS
 
 ### 🛡️ Imports With a Safety Check
 
-- An import is **previewed** before confirmation; matching existing dates can be deliberately overwritten.
+- Pasted records have a preview. File imports that replace records and full restores require confirmation. If another window changes the affected data before the write, review the changes and try again.
 - **Duplicate dates within the same import batch are rejected as a batch**, rather than silently choosing one record.
 - Empty fields and numeric zero are treated differently when parsing structured columns.
 - Full-backup restoration has rollback and recovery-journal safeguards. If recovery remains unresolved, persistent writes are paused rather than risking further damage.
@@ -212,12 +212,13 @@ From the repository root, with Node.js available:
 
 ```bash
 node test-reliability.js
+node test-service-worker.js
 node test-parity.js
 node check-html-syntax.js
 node check-repo-structure.js
 ```
 
-For UI or storage changes, the repository also includes [`tests/browser-regressions.py`](tests/browser-regressions.py), which exercises browser workflows through Python Playwright with Chromium. These testing tools are **not** dependencies of the application itself.
+For UI or storage changes, run `python tests/browser-regressions.py` and `python tests/experience.py` with Playwright 1.58.0 and Chromium. Both use temporary browser contexts with synthetic records. The second suite covers file access without a network, touch and keyboard interaction, backup recovery and a service worker reload after stopping the local server. The optional `NUTRIFLOW_CHROMIUM` and `NUTRIFLOW_EVIDENCE` variables select a local Chromium executable and a screenshot directory. The application itself needs no test tools.
 
 The [Pages workflow](.github/workflows/pages.yml) validates the repository and publishes a clean copy of `NutriFlow.html`. When editing application behavior, keep both HTML versions aligned except for the intentional seed/PWA differences. Preserve existing storage keys, data compatibility, and transactional save/restore behavior; see [`AGENTS.md`](AGENTS.md).
 
@@ -236,6 +237,4 @@ NutriFlow is a **personal record-keeping tool**, not a medical or nutritional re
   <sub>NutriFlow · A quieter place for your daily progress.</sub>
 </p>
 
-## Website analytics
-
-The public website uses Cloudflare Web Analytics for aggregate page visits and performance. The beacon loads only on `seiya058904.github.io`; local previews and offline copies do not load it. No game saves, journal entries, map contents, or form values are passed to the analytics integration. Statistics start after deployment and do not recover earlier traffic. See [Cloudflare's privacy policy](https://www.cloudflare.com/privacypolicy/).
+The production HTML includes all of its own styles, illustrations, icons and scripts. It contains no analytics beacon or external asset requests.
